@@ -1,7 +1,11 @@
 name: Release
 # Makes this repository's release of one version from the workbench's release of the same version:
-# downloads its files, checks them against its SHA256SUMS, updates manifest.json and versions.json,
-# and makes a release tagged with the bare version (Obsidian and BRAT read the tag as the version).
+# downloads its files and checks them against its SHA256SUMS, then makes a release tagged with the bare version
+# (Obsidian and BRAT read the tag as the version).
+# Run first as it is: the release is made as a draft, and the default branch is not changed. A person reads the
+# draft, then runs the workflow again with publish: the checked files are uploaded again, the release is published,
+# and only then are manifest.json and versions.json at the root moved to the version, since Obsidian and BRAT
+# take the root manifest as saying that a release of that version can be downloaded.
 # The workbench release must be published, not a draft: this repository's token cannot read another
 # repository's drafts.
 on:
@@ -10,10 +14,10 @@ on:
       version:
         description: Workbench version, as 1.2.3 (its release is tagged v1.2.3)
         required: true
-      draft:
-        description: Make the release a draft, for a person to read and publish
+      publish:
+        description: Publish the release (made earlier as a draft, or now) and move the root manifest to its version
         type: boolean
-        default: true
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -26,6 +30,7 @@ jobs:
     timeout-minutes: 15
     env:
       VERSION: ${{ inputs.version }}
+      PUBLISH: ${{ inputs.publish }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
@@ -43,7 +48,30 @@ jobs:
         run: |
           (cd assets && sha256sum --check --ignore-missing --strict SHA256SUMS)
           node scripts/prepare-release.mjs assets "$VERSION"
+      - name: Make or publish the release
+        run: |
+          cd assets
+          notes="Made from [workbench v$VERSION](https://github.com/scholay-workbench/workbench/releases/tag/v$VERSION). main.js, manifest.json and styles.css are the plugin; installed alone (by hand or with BRAT), it asks before downloading scholay-workbench-engine-$VERSION.tar.gz from this release and checks its SHA-256 before writing anything. scholay-workbench-$VERSION.zip is the plugin with its engine. Check every file against SHA256SUMS."
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            if [ "$(gh release view "$VERSION" --json isDraft --jq .isDraft)" != "true" ]; then
+              echo "Release $VERSION is already published; nothing is changed." >&2
+              exit 1
+            fi
+            if [ "$PUBLISH" != "true" ]; then
+              echo "Release $VERSION is already a draft. Read it, then run again with publish." >&2
+              exit 1
+            fi
+            # The draft gets the files checked in this run, then is published.
+            gh release upload "$VERSION" $(cat assets.txt) --clobber
+            gh release edit "$VERSION" --draft=false --target "$(git rev-parse HEAD)"
+          elif [ "$PUBLISH" = "true" ]; then
+            gh release create "$VERSION" $(cat assets.txt) --target "$(git rev-parse HEAD)" --title "Scholay Workbench $VERSION" --notes "$notes"
+          else
+            gh release create "$VERSION" $(cat assets.txt) --draft --target "$(git rev-parse HEAD)" --title "Scholay Workbench $VERSION" --notes "$notes"
+          fi
+      # Only once the release can be downloaded does the root manifest say its version.
       - name: Record the version
+        if: inputs.publish
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -52,11 +80,3 @@ jobs:
             git commit -m "Version $VERSION"
             git push
           fi
-      - name: Make the release
-        run: |
-          cd assets
-          draft=""
-          if [ "${{ inputs.draft }}" = "true" ]; then draft="--draft"; fi
-          gh release create "$VERSION" $(cat assets.txt) $draft --target "$(git rev-parse HEAD)" \
-            --title "Scholay Workbench $VERSION" \
-            --notes "Made from [workbench v$VERSION](https://github.com/scholay-workbench/workbench/releases/tag/v$VERSION). main.js, manifest.json and styles.css are the plugin; installed alone (by hand or with BRAT), it asks before downloading scholay-workbench-engine-$VERSION.tar.gz from this release and checks its SHA-256 before writing anything. scholay-workbench-$VERSION.zip is the plugin with its engine. Check every file against SHA256SUMS."

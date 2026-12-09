@@ -47,9 +47,15 @@ The plugin starts the engine, a separate Node program, and talks to it over a lo
 
 How a plugin installed without its engine gets it, and why, is recorded in `ROADMAP.md` (O1).
 
+## Network use
+
+The plugin reaches one remote service of its own: GitHub, to download the engine bundle of its version from this repository's release (`github.com/scholay-workbench/workbench-obsidian/releases`), only when you choose Download in the dialog above. It is needed because a plugin installed from its three files has no engine. A plugin installed from the zip, or built from source, never downloads it. The plugin talks to its engine over a local socket on your computer.
+
 ## Making a release
 
-A maintainer runs the workflow Release (Actions, Run workflow) with a workbench version whose release `v<version>` in [workbench](https://github.com/scholay-workbench/workbench) is published. It downloads that release's files, checks them against its `SHA256SUMS` and checks that `main.js` carries the engine bundle's digest (`scripts/prepare-release.mjs`), records the version in `manifest.json` and `versions.json`, and makes a release here, as a draft unless told otherwise.
+A maintainer runs the workflow Release (Actions, Run workflow) with a workbench version whose release `v<version>` in [workbench](https://github.com/scholay-workbench/workbench) is published. It downloads that release's files, checks them against its `SHA256SUMS` and checks that `main.js` carries the engine bundle's digest (`scripts/prepare-release.mjs`), and makes a draft release here. The default branch is not changed by a draft.
+
+Once the draft has been read, the maintainer runs the workflow again with the same version and **publish** ticked. It checks the files again, uploads them over the draft's, publishes the release, and only then records the version in `manifest.json` and `versions.json` at the root. Obsidian and BRAT read the root manifest as saying that a release of that version can be downloaded, so it never names a release that is still a draft.
 
 ## From source
 
