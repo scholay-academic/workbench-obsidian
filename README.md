@@ -6,7 +6,52 @@ The Obsidian plugin of [Scholay Workbench](https://github.com/scholay-workbench/
 
 ## State
 
-The plugin works today, on macOS, built from source. Its source is in `apps/obsidian/` of the main repository, and it is installed from there:
+The plugin works today, on macOS. Its source is in `apps/obsidian/` of the main repository; this repository holds its releases. None has been published yet: the release workflow is in place and has not been run.
+
+You need Node 23.3 or later (the engine uses `node:sqlite`) and Obsidian 1.10 or later, desktop. What a build of a PDF or Word file needs is in the main repository's README.
+
+## Installing from a release
+
+Each release, tagged with its version (`0.1.0`), holds:
+
+| File | What it is |
+| --- | --- |
+| `scholay-workbench-<version>.zip` | The plugin with its engine: one folder, `scholay-workbench/` |
+| `main.js`, `manifest.json`, `styles.css` | The plugin alone |
+| `scholay-workbench-engine-<version>.tar.gz` | The engine of that version, which the plugin alone downloads |
+| `SHA256SUMS` | The digest of each file |
+
+The simplest install: unzip `scholay-workbench-<version>.zip` into your vault's `.obsidian/plugins/`, so that `.obsidian/plugins/scholay-workbench/main.js` exists, then turn on Scholay Workbench under Settings, Community plugins. Check the zip first if you like:
+
+```sh
+shasum -a 256 -c --ignore-missing SHA256SUMS
+```
+
+Or put only `main.js`, `manifest.json` and `styles.css` into `.obsidian/plugins/scholay-workbench/`: the plugin then asks to download its engine (below).
+
+## Installing with BRAT
+
+[BRAT](https://github.com/TfTHacker/obsidian42-brat) installs a plugin from a GitHub repository's releases. In BRAT's settings, add a beta plugin with the repository `scholay-workbench/workbench-obsidian`, and turn the plugin on. BRAT puts `main.js`, `manifest.json` and `styles.css` into the vault, and updates them when a new release comes out.
+
+When the plugin starts without its engine, or after an update that brought a new `main.js` but left the engine of the earlier version, it shows a dialog:
+
+- what it would download: `scholay-workbench-engine-<version>.tar.gz`, its size, and its address on this repository's release of the same version;
+- where it would put it: the plugin's own folder, `.obsidian/plugins/scholay-workbench/`;
+- the SHA-256 it checks the download against before anything is written.
+
+Nothing is downloaded unless you choose Download. The command "Download Scholay's engine" opens the same dialog later. You can also unpack the engine yourself: its files go straight into the plugin's folder, beside `main.js`.
+
+## The engine and versions
+
+The plugin starts the engine, a separate Node program, and talks to it over a local socket. At each connection it asks the engine its version (`system.version`) and refuses an engine outside the range it needs, saying which version it needs and how to get it. A plugin of version 0.1.x needs engine 0.1.x and door 1 protocol 1.x. One engine serves every vault on the computer that uses the same data folder; if another vault started an older engine, close the other vaults, wait a minute and reload.
+
+How a plugin installed without its engine gets it, and why, is recorded in `ROADMAP.md` (O1).
+
+## Making a release
+
+A maintainer runs the workflow Release (Actions, Run workflow) with a workbench version whose release `v<version>` in [workbench](https://github.com/scholay-workbench/workbench) is published. It downloads that release's files, checks them against its `SHA256SUMS` and checks that `main.js` carries the engine bundle's digest (`scripts/prepare-release.mjs`), records the version in `manifest.json` and `versions.json`, and makes a release here, as a draft unless told otherwise.
+
+## From source
 
 ```sh
 git clone https://github.com/scholay-workbench/workbench.git
@@ -16,7 +61,7 @@ npm run build
 node scripts/install-plugin.mjs "<your vault>"
 ```
 
-This repository will hold the plugin's releases: the built `main.js`, `manifest.json` and `styles.css` Obsidian installs from, and the notes of each version. There is no release yet.
+A plugin built this way carries no engine digest and never downloads one: the install script puts the engine beside it.
 
 ## The family
 

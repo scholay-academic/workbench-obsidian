@@ -8,9 +8,19 @@ Built from source in the main repository; macOS only; installed by a script into
 
 ## O1. Releases
 
-- A release here for each version: `main.js`, `manifest.json`, `styles.css`, with the engine bundle the plugin starts.
-- An install that needs no build: download a release into a vault, or use BRAT.
-- The plugin says which engine version it needs and refuses a mismatch in plain words.
+- A release here for each version: `main.js`, `manifest.json`, `styles.css`, with the engine bundle the plugin starts. Built: the workflow Release, from the workbench release of the same version, checked against its `SHA256SUMS`; `manifest.json` and `versions.json` at the root. Not yet run on GitHub.
+- An install that needs no build: download a release into a vault, or use BRAT. Built: the README says how.
+- The plugin says which engine version it needs and refuses a mismatch in plain words. Built, in the main repository (`apps/obsidian/needs.ts`, `system.version`).
+
+### How a plugin installed with its three files gets its engine
+
+Decided 2026-12-09. The plugin, when its engine is missing or is not the one of its version, offers to download the engine bundle of its exact version from its own release here, and does so only when the person chooses Download.
+
+- **The digest is in the plugin.** The release build writes the bundle's name, size and SHA-256 into `main.js`. The download is checked against that digest before anything is written, so a bundle changed on the release or in transit is refused whatever the release page says; `SHA256SUMS` is for people checking by hand.
+- **The person is told before.** The dialog names the file, its size, the address it comes from, the folder it goes into and the digest. Nothing is fetched at start-up without that answer. Obsidian's rules for community plugins ask that a plugin which downloads code says so; this is said in the dialog and in the README.
+- **It writes only its own names, only in its own folder.** The bundle is unpacked into a staging folder inside the plugin's folder and then moved into place; it may hold only the engine's names (`engine.mjs`, `shim.mjs`, `templates/` and the like), never `main.js`, `manifest.json`, `styles.css` or the settings in `data.json`. An earlier engine is moved aside into `.engine-previous/`, which the next download replaces.
+- **Why not the alternatives.** Shipping the engine inside `main.js` would make every update carry about two megabytes of engine and the resources it reads; a script outside Obsidian would leave BRAT users with a plugin that does not start; fetching "the latest engine" would break the rule that a plugin runs the engine of its own version. The zip with plugin and engine together stays the simplest install for a person who downloads by hand.
+- **What stays outside the plugin.** Node itself, and the programs a build needs (Pandoc, TeX, LibreOffice, Tesseract), are not downloaded; the first-run page (O2) says what is missing and how to get it.
 
 ## O2. First run
 
