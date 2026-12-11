@@ -40,7 +40,7 @@ jobs:
       - name: Download the workbench release
         run: |
           mkdir assets
-          gh release download "v$VERSION" --repo scholay-workbench/workbench --dir assets \
+          gh release download "v$VERSION" --repo scholay-academic/workbench --dir assets \
             --pattern main.js --pattern manifest.json --pattern styles.css \
             --pattern "scholay-workbench-engine-$VERSION.tar.gz" --pattern "scholay-workbench-$VERSION.zip" \
             --pattern SHA256SUMS
@@ -51,7 +51,7 @@ jobs:
       - name: Make or publish the release
         run: |
           cd assets
-          notes="Made from [workbench v$VERSION](https://github.com/scholay-workbench/workbench/releases/tag/v$VERSION). main.js, manifest.json and styles.css are the plugin; installed alone (by hand or with BRAT), it asks before downloading scholay-workbench-engine-$VERSION.tar.gz from this release and checks its SHA-256 before writing anything. scholay-workbench-$VERSION.zip is the plugin with its engine. Check every file against SHA256SUMS."
+          notes="Made from [workbench v$VERSION](https://github.com/scholay-academic/workbench/releases/tag/v$VERSION). main.js, manifest.json and styles.css are the plugin; installed alone (by hand or with BRAT), it asks before downloading scholay-workbench-engine-$VERSION.tar.gz from this release and checks its SHA-256 before writing anything. scholay-workbench-$VERSION.zip is the plugin with its engine. Check every file against SHA256SUMS."
           if gh release view "$VERSION" >/dev/null 2>&1; then
             if [ "$(gh release view "$VERSION" --json isDraft --jq .isDraft)" != "true" ]; then
               echo "Release $VERSION is already published; nothing is changed." >&2

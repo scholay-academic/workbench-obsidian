@@ -30,7 +30,7 @@ Decided 2026-12-09. The plugin, when its engine is missing or is not the one of 
 
 ## O3. Other systems
 
-Follows the platform layer of the main repository (line A of [workbench/ROADMAP.md](https://github.com/scholay-workbench/workbench/blob/main/ROADMAP.md)): Linux, then Windows.
+Follows the platform layer of the main repository (line A of [workbench/ROADMAP.md](https://github.com/scholay-academic/workbench/blob/main/ROADMAP.md)): Linux, then Windows.
 
 ## O4. The community list
 
@@ -38,4 +38,4 @@ Submission to Obsidian's community plugins, once O1 to O3 hold and the plugin me
 
 ## O5. Shared pages
 
-Where a page of the panel ([workbench-web](https://github.com/scholay-workbench/workbench-web)) can stand in for a view written against Obsidian's API without losing what Obsidian gives (its editor, links, panes), use the shared one.
+Where a page of the panel ([workbench-web](https://github.com/scholay-academic/workbench-web)) can stand in for a view written against Obsidian's API without losing what Obsidian gives (its editor, links, panes), use the shared one.
